@@ -5,7 +5,7 @@ import { useAsync } from '../../hooks/useAsync.js';
 import { enroll, listRoster, listStudents, unenroll } from '../../services/enrollmentApi.js';
 import { courseMastery } from '../../services/masteryApi.js';
 import { TOPICS } from '../../constants/index.js';
-import { LEVEL_LABELS, levelClass, masteryByStudent } from '../../utils/mastery.js';
+import { LEVEL_LABELS, levelClass, needsHelpText, pct, rowsByStudent } from '../../utils/mastery.js';
 
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString() : '');
 
@@ -20,6 +20,21 @@ function MasteryChips({ topics }) {
           {t.percent != null && ` ${t.percent}%`}
         </span>
       ))}
+    </span>
+  );
+}
+
+/** The teacher dashboard numbers for one student: lessons done, quiz accuracy, topic levels, needs help. */
+function StudentProgress({ row }) {
+  if (!row) return null;
+  const help = needsHelpText(row.needsHelp);
+  return (
+    <span className="student-progress">
+      <small>
+        {row.lessonsCompleted} of {row.lessonsTotal} lessons done · Quizzes {pct(row.teacherAccuracy)} · GG Learn {pct(row.systemAccuracy)}
+      </small>
+      {help && <small className="needs-help">{help}</small>}
+      <MasteryChips topics={row.topics} />
     </span>
   );
 }
@@ -59,7 +74,7 @@ export default function StudentsTab({ courseId }) {
   if (!roster.data) return <section className="card"><ErrorState message={roster.error} onRetry={roster.reload} /></section>;
 
   const enrolled = new Set(roster.data.map((r) => r.studentUid));
-  const topicsFor = masteryByStudent(mastery.data);
+  const progressFor = rowsByStudent(mastery.data);
   const available = (students.data ?? []).filter((s) => !enrolled.has(s.uid));
 
   return (
@@ -86,7 +101,7 @@ export default function StudentsTab({ courseId }) {
               <span className="grow">
                 <b>{r.studentName}</b>
                 <small className="muted">Joined {day(r.enrolledAt)}</small>
-                <MasteryChips topics={topicsFor[r.studentUid]} />
+                <StudentProgress row={progressFor[r.studentUid]} />
               </span>
               <Confirm
                 label={<>Remove<span className="sr-only"> {r.studentName}</span></>}

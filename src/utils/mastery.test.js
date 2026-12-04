@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVEL_LABELS, levelClass, masteryByStudent } from './mastery.js';
+import { LEVEL_LABELS, levelClass } from './mastery.js';
 
 describe('LEVEL_LABELS', () => {
   it('names all four levels', () => {
@@ -24,13 +24,25 @@ describe('levelClass', () => {
   });
 });
 
-describe('masteryByStudent', () => {
-  it('indexes topics by student uid', () => {
-    const rows = [{ studentUid: 's1', studentName: 'Ana', topics: [{ topic: 'life', level: 'mastered' }] }];
-    expect(masteryByStudent(rows)).toEqual({ s1: [{ topic: 'life', level: 'mastered' }] });
+describe('dashboard helpers', () => {
+  it('formats a percent, or a dash with no attempts', async () => {
+    const { pct } = await import('./mastery.js');
+    expect(pct(64)).toBe('64%');
+    expect(pct(0)).toBe('0%');
+    expect(pct(null)).toBe('–');
   });
 
-  it('is empty when mastery has not loaded', () => {
-    expect(masteryByStudent(null)).toEqual({});
+  it('indexes whole rows by student uid', async () => {
+    const { rowsByStudent } = await import('./mastery.js');
+    const row = { studentUid: 's1', lessonsCompleted: 2 };
+    expect(rowsByStudent([row])).toEqual({ s1: row });
+    expect(rowsByStudent(undefined)).toEqual({});
+  });
+
+  it('names the topics needing help', async () => {
+    const { needsHelpText } = await import('./mastery.js');
+    expect(needsHelpText(['earth', 'physical'])).toBe('Needs help: Earth Science, Physical Science');
+    expect(needsHelpText([])).toBe('');
+    expect(needsHelpText(undefined)).toBe('');
   });
 });
