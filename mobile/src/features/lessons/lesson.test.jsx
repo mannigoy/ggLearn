@@ -13,6 +13,12 @@ jest.mock('../../services/courseApi.js', () => ({ getCourse: jest.fn() }));
 jest.mock('../../services/lessonApi.js', () => ({ getLesson: jest.fn() }));
 jest.mock('../../services/experimentApi.js', () => ({ listExperiments: jest.fn() }));
 jest.mock('../../services/quizApi.js', () => ({ listQuizzes: jest.fn() }));
+// Progress has its own tests (lessonProgress.test.jsx); here it is empty and saving succeeds.
+jest.mock('../../services/progressApi.js', () => ({
+  myLessonProgress: jest.fn(() => Promise.resolve({ lessonId: 'l1', ticks: {}, completedAt: null, quizzesLeft: ['q1'] })),
+  saveTicks: jest.fn(() => Promise.resolve({})),
+  completeLesson: jest.fn(),
+}));
 
 const lesson = { id: 'l1', courseId: 'c1', title: 'Rain', topic: 'earth', content: 'First part\n\nSecond part', order: 1 };
 const experiments = [

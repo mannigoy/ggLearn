@@ -12,8 +12,9 @@ export const quizSummary = ({ totalPoints, passingScore }) =>
   `${totalPoints} ${totalPoints === 1 ? 'question' : 'questions'} · pass with ${passingScore}`;
 
 // Staff also get quiz controls; `onChanged` reloads the lesson after they change something.
-export default function LessonView({ bundle, staff, onOpenQuiz, onChanged, footer }) {
-  const { lesson, courseTitle, experiments = [], quizzes = [] } = bundle;
+// Students' saved ticks arrive in `progress.ticks`, and `onSaveTicks` stores each change.
+export default function LessonView({ bundle, staff, onOpenQuiz, onChanged, onSaveTicks, footer }) {
+  const { lesson, courseTitle, experiments = [], quizzes = [], progress } = bundle;
   return (
     <>
       <Card>
@@ -25,7 +26,7 @@ export default function LessonView({ bundle, staff, onOpenQuiz, onChanged, foote
         ))}
       </Card>
       {experiments.map((e) => (
-        <ExperimentCard key={e.id} experiment={e} />
+        <ExperimentCard key={e.id} experiment={e} initialTicks={progress?.ticks?.[e.id]} onSaveTicks={onSaveTicks} />
       ))}
       {quizzes.map((q) => (
         <Card key={q.id}>
