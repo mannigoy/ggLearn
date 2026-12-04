@@ -9,6 +9,8 @@ import { fonts } from '../../theme/fonts';
 import { tokens } from '../../theme/tokens';
 import { useRefreshOn } from './useRefreshOn.js';
 
+const pct = (n) => (n == null ? '–' : `${n}%`);
+
 function LevelTag({ topic, level }) {
   return (
     <View style={[styles.tag, { borderColor: levelColor(level) }]}>
@@ -30,6 +32,13 @@ export default function CourseMastery({ courseId, refreshKey }) {
     body = data.map((s) => (
       <View key={s.studentUid} style={styles.student}>
         <Text style={styles.name}>{s.studentName}</Text>
+        {s.lessonsTotal != null ? <Text style={styles.meta}>{`${s.lessonsCompleted} of ${s.lessonsTotal} lessons`}</Text> : null}
+        {'teacherAccuracy' in s ? (
+          <Text style={styles.meta}>{`Quizzes ${pct(s.teacherAccuracy)} · GG Learn ${pct(s.systemAccuracy)}`}</Text>
+        ) : null}
+        {s.needsHelp?.length ? (
+          <Text style={styles.help}>{`Needs help: ${s.needsHelp.map((t) => TOPICS[t] || t).join(', ')}`}</Text>
+        ) : null}
         <View style={styles.tags}>
           {s.topics.map((t) => <LevelTag key={t.topic} topic={t.topic} level={t.level} />)}
         </View>
@@ -50,6 +59,8 @@ const styles = StyleSheet.create({
   empty: { fontFamily: fonts.body, fontSize: tokens.type.body, color: tokens.colors.muted, marginTop: tokens.space(2) },
   student: { marginTop: tokens.space(4), gap: tokens.space(2) },
   name: { fontFamily: fonts.bodyBold, fontSize: tokens.type.body, color: tokens.colors.text },
+  meta: { fontFamily: fonts.body, fontSize: tokens.type.small, color: tokens.colors.text },
+  help: { fontFamily: fonts.bodyBold, fontSize: tokens.type.small, color: tokens.colors.coralDark },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space(2) },
   tag: {
     borderWidth: 2,

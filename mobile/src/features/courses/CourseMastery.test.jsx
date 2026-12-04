@@ -27,6 +27,19 @@ describe('CourseMastery', () => {
     expect(screen.getByText('Life Science: Learning')).toBeTruthy();
   });
 
+  it('shows lessons done, both kinds of quiz accuracy and topics needing help', async () => {
+    courseMastery.mockResolvedValue([
+      { ...roster[0], lessonsCompleted: 2, lessonsTotal: 5, teacherAccuracy: 64, systemAccuracy: null, needsHelp: ['earth', 'physical'] },
+      { ...roster[1], lessonsCompleted: 0, lessonsTotal: 5, teacherAccuracy: null, systemAccuracy: 80, needsHelp: [] },
+    ]);
+    await render(<CourseMastery courseId="c1" refreshKey={0} />);
+    expect(await screen.findByText('2 of 5 lessons')).toBeTruthy();
+    expect(screen.getByText('Quizzes 64% · GG Learn –')).toBeTruthy();
+    expect(screen.getByText('Needs help: Earth Science, Physical Science')).toBeTruthy();
+    expect(screen.getByText('Quizzes – · GG Learn 80%')).toBeTruthy();
+    expect(screen.getAllByText(/^Needs help/)).toHaveLength(1);
+  });
+
   it('says when there are no students', async () => {
     courseMastery.mockResolvedValue([]);
     await render(<CourseMastery courseId="c1" refreshKey={0} />);
