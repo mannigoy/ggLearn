@@ -3,10 +3,7 @@ package com.gglearn.backend.service;
 import com.gglearn.backend.dto.AuthUser;
 import com.gglearn.backend.dto.LeaderboardResponse;
 import com.gglearn.backend.entity.Attempt;
-import com.gglearn.backend.entity.Course;
-import com.gglearn.backend.entity.Lesson;
 import com.gglearn.backend.entity.LessonProgress;
-import com.gglearn.backend.entity.Quiz;
 import com.gglearn.backend.entity.Role;
 import com.gglearn.backend.entity.User;
 import com.gglearn.backend.exception.ApiException;
@@ -19,10 +16,8 @@ import com.gglearn.backend.repository.UserRepository;
 import com.gglearn.backend.service.LeaderboardRanker.Entry;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -71,24 +66,16 @@ public class LeaderboardService {
 			if (!MasteryCalculator.TOPICS.contains(value)) throw ApiException.badRequest(PICK);
 		}
 
-		// Every lesson's topic: its own, or its course's when it has none.
-		Map<String, String> courseTopic = courses.findAll().stream()
-				.collect(Collectors.toMap(Course::getId, (c) -> c.getTopic() == null ? "" : c.getTopic(), (a, b) -> a));
-		Map<String, String> lessonTopic = new HashMap<>();
-		for (Lesson lesson : lessons.findAll()) {
-			String own = lesson.getTopic();
-			lessonTopic.put(lesson.getId(), own != null && !own.isBlank() ? own : courseTopic.getOrDefault(lesson.getCourseId(), ""));
-		}
-		Map<String, Quiz> quizById = quizzes.findAll().stream().collect(Collectors.toMap(Quiz::getId, Function.identity(), (a, b) -> a));
+		TopicIndex topics = new TopicIndex(courses.findAll(), lessons.findAll(), quizzes.findAll());
 		String only = byTopic ? value : null;
 
 		Map<String, Long> done = progress.findAll().stream()
-				.filter((p) -> p.getCompletedAt() != null && lessonTopic.containsKey(p.getLessonId()))
-				.filter((p) -> only == null || only.equals(lessonTopic.get(p.getLessonId())))
+				.filter((p) -> p.getCompletedAt() != null && topics.lessonExists(p.getLessonId()))
+				.filter((p) -> only == null || only.equals(topics.lesson(p.getLessonId())))
 				.collect(Collectors.groupingBy(LessonProgress::getStudentUid, Collectors.counting()));
 		Map<String, List<Attempt>> tries = attempts.findAll().stream()
 				.filter((a) -> a.getStudentUid() != null)
-				.filter((a) -> only == null || only.equals(topicOf(a, quizById, lessonTopic)))
+				.filter((a) -> only == null || only.equals(topics.attempt(a)))
 				.collect(Collectors.groupingBy(Attempt::getStudentUid));
 
 		List<Entry> entries = users.findByRole(Role.STUDENT.value()).stream()
@@ -97,14 +84,6 @@ public class LeaderboardService {
 				.map((u) -> entry(u, done.getOrDefault(u.getUid(), 0L).intValue(), tries.getOrDefault(u.getUid(), List.of())))
 				.toList();
 		return new LeaderboardResponse(byGrade ? "grade" : "topic", value, LeaderboardRanker.rank(entries, caller.getUid(), LIMIT));
-	}
-
-	private static String topicOf(Attempt a, Map<String, Quiz> quizById, Map<String, String> lessonTopic) {
-		if (a.getTopic() != null) return a.getTopic();
-		Quiz quiz = quizById.get(a.getQuizId());
-		if (quiz == null) return null;
-		if (quiz.isSystemQuiz()) return quiz.getTopic();
-		return lessonTopic.get(quiz.getLessonId());
 	}
 
 	private static Entry entry(User u, int lessonsDone, List<Attempt> mine) {
