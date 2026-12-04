@@ -57,4 +57,10 @@ public class QuizController {
 	public void delete(@RequestAttribute(FirebaseAuthFilter.ATTRIBUTE) AuthUser me, @PathVariable String id) {
 		quizService.delete(me, id);
 	}
+
+	/** The three GG Learn quizzes, one per topic. Any signed-in user. */
+	@GetMapping("/api/system-quizzes")
+	public List<QuizResponse> system(@RequestAttribute(FirebaseAuthFilter.ATTRIBUTE) AuthUser me) {
+		return quizService.listSystem(me);
+	}
 }

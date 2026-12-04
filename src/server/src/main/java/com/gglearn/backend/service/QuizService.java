@@ -54,7 +54,8 @@ public class QuizService {
 	public QuizResponse get(AuthUser me, String id) {
 		User caller = userService.getProfile(me);
 		Quiz quiz = requireQuiz(id);
-		access.requireMember(caller, quiz.getCourseId());
+		// GG Learn quizzes are open to everyone signed in.
+		if (!quiz.isSystemQuiz()) access.requireMember(caller, quiz.getCourseId());
 		return toResponse(quiz);
 	}
 
@@ -74,6 +75,7 @@ public class QuizService {
 	public QuizResponse update(AuthUser me, String id, QuizRequest body) {
 		User caller = userService.getProfile(me);
 		Quiz quiz = requireQuiz(id);
+		requireNotSystem(quiz);
 		access.requireStaff(caller, quiz.getCourseId());
 
 		int totalPoints = countQuestions(id);
@@ -91,11 +93,27 @@ public class QuizService {
 	public void delete(AuthUser me, String id) {
 		User caller = userService.getProfile(me);
 		Quiz quiz = requireQuiz(id);
+		requireNotSystem(quiz);
 		access.requireStaff(caller, quiz.getCourseId());
 
 		questions.deleteWhere("quizId", id);
 		attempts.deleteWhere("quizId", id);
 		quizzes.deleteById(id);
+	}
+
+	/** The GG Learn quizzes, in topic order (Life, Earth, Physical). Any signed-in user may list them. */
+	public List<QuizResponse> listSystem(AuthUser me) {
+		userService.getProfile(me);
+		List<String> order = SystemQuizzes.all().stream().map(SystemQuizzes.SystemQuiz::id).toList();
+		return quizzes.findWhere("system", true).stream()
+				.filter((q) -> order.contains(q.getId()))
+				.sorted(Comparator.comparingInt((Quiz q) -> order.indexOf(q.getId())))
+				.map(this::toResponse)
+				.toList();
+	}
+
+	static void requireNotSystem(Quiz quiz) {
+		if (quiz.isSystemQuiz()) throw ApiException.forbidden("GG Learn quizzes can’t be changed.");
 	}
 
 	private QuizResponse toResponse(Quiz quiz) {

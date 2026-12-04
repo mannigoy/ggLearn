@@ -50,7 +50,8 @@ public class AttemptService {
 		User caller = userService.getProfile(me);
 		if (!caller.hasRole(Role.STUDENT)) throw ApiException.forbidden("Only students can take quizzes.");
 		Quiz quiz = requireQuiz(quizId);
-		access.requireMember(caller, quiz.getCourseId());
+		// Any student may take a GG Learn quiz; course quizzes need enrolment.
+		if (!quiz.isSystemQuiz()) access.requireMember(caller, quiz.getCourseId());
 
 		List<Question> current = questions.findWhere("quizId", quizId);
 		if (current.isEmpty()) throw ApiException.badRequest("This quiz has no questions yet.");
@@ -80,6 +81,7 @@ public class AttemptService {
 		fields.put("quizId", quizId);
 		fields.put("lessonId", quiz.getLessonId());
 		fields.put("courseId", quiz.getCourseId());
+		if (quiz.isSystemQuiz()) fields.put("topic", quiz.getTopic());
 		fields.put("answers", answers);
 		fields.put("results", results);
 		fields.put("score", score);
@@ -96,7 +98,8 @@ public class AttemptService {
 	public List<AttemptResponse> mine(AuthUser me, String quizId) {
 		User caller = userService.getProfile(me);
 		Quiz quiz = requireQuiz(quizId);
-		access.requireMember(caller, quiz.getCourseId());
+		// Any student may take a GG Learn quiz; course quizzes need enrolment.
+		if (!quiz.isSystemQuiz()) access.requireMember(caller, quiz.getCourseId());
 		return mineFor(caller.getUid(), quizId).stream().map((a) -> AttemptResponse.from(a, null)).toList();
 	}
 

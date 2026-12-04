@@ -73,8 +73,14 @@ public class MasteryService {
 			}
 			infos.addAll(quizInfos(course));
 		}
+		// GG Learn quizzes count for every student, enrolled anywhere or not.
+		Set<String> systemIds = new HashSet<>();
+		for (Quiz quiz : quizzes.findWhere("system", true)) {
+			systemIds.add(quiz.getId());
+			infos.add(new QuizInfo(quiz.getId(), quiz.getTopic(), questions.findWhere("quizId", quiz.getId()).size()));
+		}
 		List<Score> scores = attempts.findWhere("studentUid", caller.getUid()).stream()
-				.filter((a) -> courseIds.contains(a.getCourseId()))
+				.filter((a) -> courseIds.contains(a.getCourseId()) || systemIds.contains(a.getQuizId()))
 				.map(MasteryService::score)
 				.toList();
 		return MasteryCalculator.compute(infos, scores);
@@ -83,8 +89,14 @@ public class MasteryService {
 	public List<StudentMastery> course(AuthUser me, String courseId) {
 		User caller = userService.getProfile(me);
 		Course course = access.requireStaff(caller, courseId);
-		List<QuizInfo> infos = quizInfos(course);
-		Map<String, List<Score>> byStudent = attempts.findWhere("courseId", courseId).stream()
+		List<QuizInfo> infos = new ArrayList<>(quizInfos(course));
+		List<Attempt> courseAttempts = new ArrayList<>(attempts.findWhere("courseId", courseId));
+		// The GG Learn quiz for the course's topic is shown on the course, so it counts here too.
+		quizzes.findById(SystemQuizzes.idFor(course.getTopic())).filter(Quiz::isSystemQuiz).ifPresent((quiz) -> {
+			infos.add(new QuizInfo(quiz.getId(), quiz.getTopic(), questions.findWhere("quizId", quiz.getId()).size()));
+			courseAttempts.addAll(attempts.findWhere("quizId", quiz.getId()));
+		});
+		Map<String, List<Score>> byStudent = courseAttempts.stream()
 				.collect(Collectors.groupingBy(Attempt::getStudentUid,
 						Collectors.mapping(MasteryService::score, Collectors.toList())));
 

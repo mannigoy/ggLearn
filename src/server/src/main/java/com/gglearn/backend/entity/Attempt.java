@@ -14,6 +14,8 @@ public class Attempt {
 	private String quizId;
 	private String lessonId;
 	private String courseId;
+	/** Set on attempts at system quizzes, which have no course. */
+	private String topic;
 	private Map<String, String> answers;
 	private Map<String, Boolean> results;
 	private Long score;
@@ -37,6 +39,8 @@ public class Attempt {
 	public void setLessonId(String lessonId) { this.lessonId = lessonId; }
 	public String getCourseId() { return courseId; }
 	public void setCourseId(String courseId) { this.courseId = courseId; }
+	public String getTopic() { return topic; }
+	public void setTopic(String topic) { this.topic = topic; }
 	public Map<String, String> getAnswers() { return answers; }
 	public void setAnswers(Map<String, String> answers) { this.answers = answers; }
 	public Map<String, Boolean> getResults() { return results; }
