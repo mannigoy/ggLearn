@@ -60,6 +60,14 @@ describe('QuizScreen by role', () => {
     expect(myAttempts).not.toHaveBeenCalled();
   });
 
+  it('gives the course teacher the question editor, without loading attempts', async () => {
+    useAuth.mockReturnValue({ profile: { uid: 't1', role: 'teacher' } });
+    await render(<QuizScreen id="q1" />);
+    expect(await screen.findByRole('button', { name: 'Add question' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Submit answers' })).toBeNull();
+    expect(myAttempts).not.toHaveBeenCalled();
+  });
+
   it('never shows the old coming-soon note', async () => {
     await render(<QuizScreen id="q1" />);
     await screen.findByText('Rain quiz');
