@@ -11,6 +11,7 @@ import { getCourse } from '../../services/courseApi.js';
 import { listLessons } from '../../services/lessonApi.js';
 import { fonts } from '../../theme/fonts';
 import { tokens } from '../../theme/tokens';
+import CourseMastery from './CourseMastery';
 import StudentCourseBody, { LessonList } from './StudentCourseBody';
 import { useRefreshOn } from './useRefreshOn.js';
 
@@ -24,13 +25,21 @@ function CourseHeader({ course }) {
   );
 }
 
-// Temporary read-only view for the owning teacher and admins. Task 14 replaces it with StaffCourseBody.
+// Read-only lesson list plus student mastery for the owning teacher and admins.
+// Lesson, roster and badge editing on mobile is still to come.
 function StaffPreview({ course, refreshKey }) {
   const { data, error, loading, reload } = useAsync(() => listLessons(course.id), [course.id]);
   useRefreshOn(refreshKey, reload);
-  if (loading) return <Loading />;
-  if (!data) return <ErrorState message={error} onRetry={reload} />;
-  return <LessonList lessons={data} />;
+  let lessons;
+  if (loading) lessons = <Loading />;
+  else if (!data) lessons = <ErrorState message={error} onRetry={reload} />;
+  else lessons = <LessonList lessons={data} />;
+  return (
+    <>
+      {lessons}
+      <CourseMastery courseId={course.id} refreshKey={refreshKey} />
+    </>
+  );
 }
 
 export default function CourseScreen({ id }) {
