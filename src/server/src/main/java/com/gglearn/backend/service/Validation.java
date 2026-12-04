@@ -24,6 +24,16 @@ final class Validation {
 	}
 
 	/** A person's name: trimmed, 2 to 80 characters. */
+	/** The grades GG Learn teaches: K and 1 to 6. */
+	static final java.util.List<String> GRADES = java.util.List.of("K", "1", "2", "3", "4", "5", "6");
+
+	/** A trimmed grade from GRADES, or 400 `Pick a grade.` */
+	static String grade(String raw) {
+		String trimmed = raw == null ? "" : raw.trim();
+		if (!GRADES.contains(trimmed)) throw ApiException.badRequest("Pick a grade.");
+		return trimmed;
+	}
+
 	static String name(String raw) {
 		return requireLength(raw == null ? null : raw.trim(), 2, 80, NAME_MESSAGE);
 	}

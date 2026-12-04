@@ -35,6 +35,11 @@ public class UserService {
 
 	/** Sign-up creates your own profile as student or pending_teacher only. */
 	public User register(AuthUser me, String name, String role) {
+		return register(me, name, role, null);
+	}
+
+	/** As above; students may also give their grade (K to 6). Teachers' grades are ignored. */
+	public User register(AuthUser me, String name, String role, String gradeLevel) {
 		Role stored = switch (role) {
 			case "student" -> Role.STUDENT;
 			case "teacher" -> Role.PENDING_TEACHER;
@@ -42,8 +47,18 @@ public class UserService {
 		};
 		if (me.email() == null) throw ApiException.badRequest("Your account has no email address.");
 		if (users.existsById(me.uid())) throw ApiException.conflict("You already have a profile.");
+		String grade = gradeLevel == null || gradeLevel.isBlank() ? null : Validation.grade(gradeLevel);
 
 		users.create(me.uid(), Validation.name(name), me.email().toLowerCase(), stored.value());
+		if (stored == Role.STUDENT && grade != null) users.update(me.uid(), java.util.Map.of("gradeLevel", grade));
+		return getProfile(me);
+	}
+
+	/** Students set their own grade, which places them on the grade leaderboard. */
+	public User setGrade(AuthUser me, String gradeLevel) {
+		User caller = getProfile(me);
+		if (!caller.hasRole(Role.STUDENT)) throw ApiException.forbidden("Only students have a grade.");
+		users.update(me.uid(), java.util.Map.of("gradeLevel", Validation.grade(gradeLevel)));
 		return getProfile(me);
 	}
 
