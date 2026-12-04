@@ -21,6 +21,7 @@ public class Attempt {
 	private Long passingScore;
 	private Boolean passed;
 	private Timestamp createdAt;
+	private Timestamp updatedAt;
 
 	public Attempt() {
 		// Firestore needs a no-arg constructor.
@@ -50,4 +51,6 @@ public class Attempt {
 	public void setPassed(Boolean passed) { this.passed = passed; }
 	public Timestamp getCreatedAt() { return createdAt; }
 	public void setCreatedAt(Timestamp createdAt) { this.createdAt = createdAt; }
+	public Timestamp getUpdatedAt() { return updatedAt; }
+	public void setUpdatedAt(Timestamp updatedAt) { this.updatedAt = updatedAt; }
 }

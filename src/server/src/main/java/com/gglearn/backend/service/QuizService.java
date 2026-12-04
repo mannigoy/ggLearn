@@ -7,6 +7,7 @@ import com.gglearn.backend.entity.Lesson;
 import com.gglearn.backend.entity.Quiz;
 import com.gglearn.backend.entity.User;
 import com.gglearn.backend.exception.ApiException;
+import com.gglearn.backend.repository.AttemptRepository;
 import com.gglearn.backend.repository.LessonRepository;
 import com.gglearn.backend.repository.QuestionRepository;
 import com.gglearn.backend.repository.QuizRepository;
@@ -27,9 +28,11 @@ public class QuizService {
 	private final LessonRepository lessons;
 	private final CourseAccess access;
 	private final UserService userService;
+	private final AttemptRepository attempts;
 
 	public QuizService(QuizRepository quizzes, QuestionRepository questions, LessonRepository lessons,
-			CourseAccess access, UserService userService) {
+			CourseAccess access, UserService userService, AttemptRepository attempts) {
+		this.attempts = attempts;
 		this.quizzes = quizzes;
 		this.questions = questions;
 		this.lessons = lessons;
@@ -91,6 +94,7 @@ public class QuizService {
 		access.requireStaff(caller, quiz.getCourseId());
 
 		questions.deleteWhere("quizId", id);
+		attempts.deleteWhere("quizId", id);
 		quizzes.deleteById(id);
 	}
 

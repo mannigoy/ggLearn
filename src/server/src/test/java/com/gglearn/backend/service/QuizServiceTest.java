@@ -6,6 +6,7 @@ import com.gglearn.backend.dto.QuizResponse;
 import com.gglearn.backend.entity.Lesson;
 import com.gglearn.backend.entity.Question;
 import com.gglearn.backend.entity.Quiz;
+import com.gglearn.backend.repository.AttemptRepository;
 import com.gglearn.backend.repository.CourseRepository;
 import com.gglearn.backend.repository.EnrollmentRepository;
 import com.gglearn.backend.repository.LessonRepository;
@@ -39,8 +40,9 @@ class QuizServiceTest {
 	private final QuizRepository quizzes = mock(QuizRepository.class);
 	private final QuestionRepository questions = mock(QuestionRepository.class);
 	private final LessonRepository lessons = mock(LessonRepository.class);
+	private final AttemptRepository attempts = mock(AttemptRepository.class);
 	private final QuizService service = new QuizService(quizzes, questions, lessons,
-			new CourseAccess(courses, enrollments), new UserService(users));
+			new CourseAccess(courses, enrollments), new UserService(users), attempts);
 
 	private static final AuthUser TEACHER = new AuthUser("t-1", "t1@example.com");
 	private static final AuthUser STUDENT = new AuthUser("s-1", "s1@example.com");
@@ -130,6 +132,7 @@ class QuizServiceTest {
 		service.delete(TEACHER, "z-1");
 
 		verify(questions).deleteWhere("quizId", "z-1");
+		verify(attempts).deleteWhere("quizId", "z-1");
 		verify(quizzes).deleteById("z-1");
 	}
 
