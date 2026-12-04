@@ -4,6 +4,7 @@ import com.gglearn.backend.dto.AuthUser;
 import com.gglearn.backend.dto.CourseRequest;
 import com.gglearn.backend.entity.Course;
 import com.gglearn.backend.repository.AttemptRepository;
+import com.gglearn.backend.repository.ProgressRepository;
 import com.gglearn.backend.repository.BadgeRepository;
 import com.gglearn.backend.repository.CourseRepository;
 import com.gglearn.backend.repository.EnrollmentRepository;
@@ -45,8 +46,9 @@ class CourseServiceTest {
 	private final QuestionRepository questions = mock(QuestionRepository.class);
 	private final BadgeRepository badges = mock(BadgeRepository.class);
 	private final AttemptRepository attempts = mock(AttemptRepository.class);
+	private final ProgressRepository progress = mock(ProgressRepository.class);
 	private final CourseService service = new CourseService(courses, new CourseAccess(courses, enrollments),
-			new UserService(users), users, lessons, experiments, quizzes, questions, enrollments, attempts);
+			new UserService(users), users, lessons, experiments, quizzes, questions, enrollments, attempts, progress);
 
 	private static final AuthUser ADMIN = new AuthUser("admin-1", "admin@example.com");
 	private static final AuthUser TEACHER = new AuthUser("t-1", "t1@example.com");
@@ -206,6 +208,7 @@ class CourseServiceTest {
 		verify(lessons).deleteWhere("courseId", "c-1");
 		verify(enrollments).deleteWhere("courseId", "c-1");
 		verify(attempts).deleteWhere("courseId", "c-1");
+		verify(progress).deleteWhere("courseId", "c-1");
 		verify(courses).deleteById("c-1");
 		verifyNoInteractions(badges);
 	}

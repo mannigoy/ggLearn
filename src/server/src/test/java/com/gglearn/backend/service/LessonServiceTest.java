@@ -5,6 +5,7 @@ import com.gglearn.backend.dto.LessonRequest;
 import com.gglearn.backend.entity.Lesson;
 import com.gglearn.backend.entity.Quiz;
 import com.gglearn.backend.repository.AttemptRepository;
+import com.gglearn.backend.repository.ProgressRepository;
 import com.gglearn.backend.repository.CourseRepository;
 import com.gglearn.backend.repository.EnrollmentRepository;
 import com.gglearn.backend.repository.ExperimentRepository;
@@ -42,8 +43,9 @@ class LessonServiceTest {
 	private final QuizRepository quizzes = mock(QuizRepository.class);
 	private final QuestionRepository questions = mock(QuestionRepository.class);
 	private final AttemptRepository attempts = mock(AttemptRepository.class);
+	private final ProgressRepository progress = mock(ProgressRepository.class);
 	private final LessonService service = new LessonService(lessons, experiments, quizzes, questions,
-			new CourseAccess(courses, enrollments), new UserService(users), attempts);
+			new CourseAccess(courses, enrollments), new UserService(users), attempts, progress);
 
 	private static final AuthUser TEACHER = new AuthUser("t-1", "t1@example.com");
 	private static final AuthUser STUDENT = new AuthUser("s-1", "s1@example.com");
@@ -145,6 +147,7 @@ class LessonServiceTest {
 		verify(quizzes).deleteWhere("lessonId", "l-1");
 		verify(experiments).deleteWhere("lessonId", "l-1");
 		verify(attempts).deleteWhere("lessonId", "l-1");
+		verify(progress).deleteWhere("lessonId", "l-1");
 		verify(lessons).deleteById("l-1");
 	}
 
