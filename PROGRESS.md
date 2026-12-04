@@ -1,17 +1,19 @@
 # GG Learn: progress notes
 
-_Last updated: 6 November 2026_
+_Last updated: 4 December 2026_
 
 ## Where things stand
 
 | Area | Status |
 | --- | --- |
-| Local dev setup | Done. Dependencies are installed and `npm run dev` works. |
+| Local dev setup | Done. Dependencies are installed and `npm run dev` works. See `SETUP.md`. |
 | UI redesign | Done for the public site, the auth screen and the signed-in shell. |
-| Firebase connection | **Blocked.** `.env.local` exists but is empty (0 bytes, probably not saved). |
-| Firestore database and rules | Not started. Needs a Firebase CLI login and a choice of region. |
+| Firebase connection | Done. `.env.local` is filled in and sign-up and log-in work. |
 | Lessons in Firestore | Done. Lessons are read and written through the Spring Boot API. |
-| Web CRUD | Built and unit-tested; not yet tested against live Firebase. |
+| Web CRUD | Built and unit-tested. |
+| Mobile app (`mobile/`, branch `mobile-app`) | Student side done: log in, courses, lessons, badges. Teachers can open their courses and build quizzes. |
+| Quiz taking and scoring | Done. Students take quizzes in the mobile app; the API marks every attempt, so answers never reach the phone. |
+| Topic mastery | Done. Life, Earth and Physical Science mastery for each student, on the mobile Me tab and, for teachers, on the course Students list (web and mobile). |
 
 ## 1. Local dev setup
 
@@ -96,10 +98,13 @@ To do, in order:
 
 | Item | Notes |
 | --- | --- |
-| Quiz taking and scoring | Students can preview a quiz. They can't answer it or get a score yet. |
 | `user_stats` | Not started. |
 | Leaderboard | Not started. |
 | Analytics | Not started. |
-| Mobile | Not started. |
+| Automatic badge awards | Not started. Teachers award badges by hand. |
+| Rest of mobile Phase 2 | Creating and editing courses and lessons, experiments, adding students and badges on mobile. Still done on the website. |
+| Mobile Phase 3 | Offline saved lessons. Not started. |
+| Merge `mobile-app` into `main` | Not done. |
+| `npm run lint` | Fails on the stray `.taste-skill/` build folders. Add `.taste-skill` to `globalIgnores` in `eslint.config.js`, or delete those folders. `npx eslint src` passes. |
 
-**Not tested against live Firebase yet.** The API and the web app have unit tests, lint and a build. Run the manual test checklist in `docs/superpowers/manual-test.md` before relying on them.
+**Not fully tested against live Firebase yet.** The API, web app and mobile app have unit tests, lint and builds. Run the manual checklists in `docs/superpowers/manual-test.md` and `docs/superpowers/mobile-manual-test.md` (including "Quizzes and mastery") before relying on them.
