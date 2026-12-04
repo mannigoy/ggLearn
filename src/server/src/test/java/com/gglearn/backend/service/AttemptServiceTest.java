@@ -232,6 +232,16 @@ class AttemptServiceTest {
 	}
 
 	@Test
+	void passingScoreAboveQuestionCountIsCappedSoAPerfectScorePasses() {
+		when(quizzes.findById("z-1")).thenReturn(Optional.of(quiz(3L)));
+
+		AttemptResponse response = service.submit(STUDENT, "z-1", answers(Map.of("q1", "Seeds", "q2", "Water")));
+
+		assertThat(response.passingScore()).isEqualTo(2);
+		assertThat(response.passed()).isTrue();
+	}
+
+	@Test
 	void responseNeverCarriesAnswers() {
 		AttemptResponse response = service.submit(STUDENT, "z-1", answers(Map.of("q1", "Seeds", "q2", "Sun")));
 

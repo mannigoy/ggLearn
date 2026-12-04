@@ -71,7 +71,9 @@ public class AttemptService {
 			if (right) score++;
 		}
 		long total = current.size();
-		long passingScore = quiz.getPassingScore() == null ? total : quiz.getPassingScore();
+		// Capped at the question count: a score set before questions were added (or after some
+		// were deleted) must never make a perfect attempt fail.
+		long passingScore = quiz.getPassingScore() == null ? total : Math.min(quiz.getPassingScore(), total);
 
 		Map<String, Object> fields = new HashMap<>();
 		fields.put("studentUid", caller.getUid());

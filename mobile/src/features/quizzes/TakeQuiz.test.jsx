@@ -111,6 +111,37 @@ describe('TakeQuiz', () => {
     expect(submit().props.accessibilityState.disabled).toBe(true);
   });
 
+  it('after a reload with a question removed, sends only the current questions and clears the error', async () => {
+    submitAttempt.mockRejectedValueOnce(new ApiError(400, 'This quiz has changed. Reload it and try again.'));
+    const view = await render(<TakeQuiz quiz={quiz} questions={questions} attempts={[]} onSubmitted={jest.fn()} />);
+    await pick('Seeds', 1);
+    await pick('Sun', 2);
+    await fireEvent.press(submit());
+    await screen.findByText('This quiz has changed. Reload it and try again.');
+
+    await view.rerender(<TakeQuiz quiz={quiz} questions={[questions[0]]} attempts={[]} onSubmitted={jest.fn()} />);
+    expect(screen.queryByText('This quiz has changed. Reload it and try again.')).toBeNull();
+    await fireEvent.press(submit());
+    await waitFor(() => expect(submitAttempt).toHaveBeenLastCalledWith('z1', { q1: 'Seeds' }));
+  });
+
+  it('after a choice is renamed, asks for that answer again instead of sending the old text', async () => {
+    const view = await render(<TakeQuiz quiz={quiz} questions={questions} attempts={[]} onSubmitted={jest.fn()} />);
+    await pick('Seeds', 1);
+    await pick('Sun', 2);
+    const renamed = [questions[0], { ...questions[1], choices: ['Sunlight', 'Water'] }];
+    await view.rerender(<TakeQuiz quiz={quiz} questions={renamed} attempts={[]} onSubmitted={jest.fn()} />);
+    expect(submit().props.accessibilityState.disabled).toBe(true);
+    await pick('Sunlight', 2);
+    await fireEvent.press(submit());
+    await waitFor(() => expect(submitAttempt).toHaveBeenCalledWith('z1', { q1: 'Seeds', q2: 'Sunlight' }));
+  });
+
+  it('caps the pass mark at the number of questions', async () => {
+    await render(<TakeQuiz quiz={{ ...quiz, passingScore: 3 }} questions={questions} attempts={[]} onSubmitted={jest.fn()} />);
+    expect(screen.getByText('Pass with 2 of 2')).toBeTruthy();
+  });
+
   it('says so when the quiz has no questions', async () => {
     await render(<TakeQuiz quiz={{ ...quiz, totalPoints: 0 }} questions={[]} attempts={[]} onSubmitted={jest.fn()} />);
     expect(screen.getByText('No questions yet. Check back soon.')).toBeTruthy();

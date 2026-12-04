@@ -29,11 +29,21 @@ export default function TakeQuiz({ quiz, questions, attempts, onSubmitted }) {
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  // The error remembers which question list it came from, so it disappears once the
+  // screen reloads the quiz.
+  const [failure, setFailure] = useState(null);
   const sending = useRef(false);
+  const error = failure && failure.questions === questions ? failure.message : '';
+  const setError = (message) => setFailure(message ? { message, questions } : null);
 
+  // After a reload the quiz may have changed under the student: only answers that still
+  // match a current question and one of its current choices count.
+  const current = Object.fromEntries(
+    questions.filter((q) => (q.choices || []).includes(answers[q.id])).map((q) => [q.id, answers[q.id]]),
+  );
   const best = bestOf(attempts);
-  const complete = questions.length > 0 && questions.every((q) => answers[q.id] !== undefined);
+  const complete = questions.length > 0 && Object.keys(current).length === questions.length;
+  const passMark = Math.min(quiz.passingScore ?? questions.length, questions.length);
 
   const submit = async () => {
     if (sending.current || !complete) return;
@@ -41,7 +51,7 @@ export default function TakeQuiz({ quiz, questions, attempts, onSubmitted }) {
     setBusy(true);
     setError('');
     try {
-      setResult(await submitAttempt(quiz.id, answers));
+      setResult(await submitAttempt(quiz.id, current));
       onSubmitted?.();
     } catch (err) {
       setError(err.message);
@@ -70,7 +80,7 @@ export default function TakeQuiz({ quiz, questions, attempts, onSubmitted }) {
     <>
       <Card>
         <Text accessibilityRole="header" style={styles.title}>{quiz.title}</Text>
-        <Text style={styles.note}>{`Pass with ${quiz.passingScore} of ${questions.length}`}</Text>
+        <Text style={styles.note}>{`Pass with ${passMark} of ${questions.length}`}</Text>
         {best ? <Text style={styles.note}>{`Best so far: ${best.score} of ${best.total}`}</Text> : null}
       </Card>
       {result ? (
