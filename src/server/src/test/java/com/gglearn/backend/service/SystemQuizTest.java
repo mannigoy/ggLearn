@@ -59,7 +59,8 @@ class SystemQuizTest {
 	private final QuizService quizService = new QuizService(quizzes, questions, lessons, access, userService, attempts);
 	private final QuestionService questionService = new QuestionService(questions, quizzes, access, userService);
 	private final AttemptService attemptService = new AttemptService(attempts, quizzes, questions, access, userService);
-	private final MasteryService masteryService = new MasteryService(attempts, enrollments, quizzes, questions, lessons, access, userService);
+	private final MasteryService masteryService = new MasteryService(attempts, enrollments, quizzes, questions, lessons, access, userService,
+			mock(com.gglearn.backend.repository.ProgressRepository.class));
 
 	private static final AuthUser STUDENT = new AuthUser("s-1", "s1@example.com");
 	private static final AuthUser TEACHER = new AuthUser("t-1", "t1@example.com");

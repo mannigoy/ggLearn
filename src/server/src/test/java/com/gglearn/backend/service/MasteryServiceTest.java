@@ -38,8 +38,9 @@ class MasteryServiceTest {
 	private final QuestionRepository questions = mock(QuestionRepository.class);
 	private final LessonRepository lessons = mock(LessonRepository.class);
 	private final AttemptRepository attempts = mock(AttemptRepository.class);
+	private final com.gglearn.backend.repository.ProgressRepository progress = mock(com.gglearn.backend.repository.ProgressRepository.class);
 	private final MasteryService service = new MasteryService(attempts, enrollments, quizzes, questions, lessons,
-			new CourseAccess(courses, enrollments), new UserService(users));
+			new CourseAccess(courses, enrollments), new UserService(users), progress);
 
 	private static final AuthUser OWNER = new AuthUser("t-1", "t1@example.com");
 	private static final AuthUser OTHER_TEACHER = new AuthUser("t-2", "t2@example.com");
@@ -149,6 +150,50 @@ class MasteryServiceTest {
 		assertThat(topic(topics, "earth").quizzesTaken()).isEqualTo(1);
 		assertThat(topic(topics, "life").quizzesTaken()).isZero();
 		assertThat(topic(topics, "life").quizzesAvailable()).isEqualTo(1);
+	}
+
+	@Test
+	void courseRowsCarryLessonsAccuracyAndTopicsNeedingHelp() {
+		when(enrollments.findWhere("courseId", "c-1")).thenReturn(List.of(
+				enrollment("c-1", "s-1", "Ana"), enrollment("c-1", "s-2", "Ben")));
+		// Ana: two misses on the Earth quiz, full marks on the Life quiz (2 of 6 answered right).
+		when(attempts.findWhere("courseId", "c-1")).thenReturn(List.of(
+				attempt("s-1", "c-1", "z-earth", 0, 2),
+				attempt("s-1", "c-1", "z-earth", 0, 2),
+				attempt("s-1", "c-1", "z-life", 2, 2)));
+		com.gglearn.backend.entity.Quiz system = quiz("system-life", null, null);
+		system.setSystem(true);
+		system.setTopic("life");
+		when(quizzes.findById("system-life")).thenReturn(Optional.of(system));
+		when(questions.findWhere("quizId", "system-life")).thenReturn(List.of(question("system-life"), question("system-life")));
+		when(attempts.findWhere("quizId", "system-life")).thenReturn(List.of(attempt("s-1", null, "system-life", 2, 2)));
+		when(progress.findWhere("courseId", "c-1")).thenReturn(List.of(
+				done("s-1", "l-earth", true), done("s-1", "l-blank", false), done("s-1", "l-deleted", true)));
+
+		List<StudentMastery> rows = service.course(OWNER, "c-1");
+
+		StudentMastery ana = rows.get(0);
+		assertThat(ana.lessonsCompleted()).isEqualTo(1);
+		assertThat(ana.lessonsTotal()).isEqualTo(2);
+		assertThat(ana.teacherAccuracy()).isEqualTo(33);
+		assertThat(ana.systemAccuracy()).isEqualTo(100);
+		assertThat(ana.needsHelp()).containsExactly("earth");
+		assertThat(topic(ana.topics(), "life").level()).isEqualTo("mastered");
+
+		StudentMastery ben = rows.get(1);
+		assertThat(ben.lessonsCompleted()).isZero();
+		assertThat(ben.teacherAccuracy()).isNull();
+		assertThat(ben.systemAccuracy()).isNull();
+		assertThat(ben.needsHelp()).isEmpty();
+	}
+
+	private static com.gglearn.backend.entity.LessonProgress done(String uid, String lessonId, boolean completed) {
+		com.gglearn.backend.entity.LessonProgress p = new com.gglearn.backend.entity.LessonProgress();
+		p.setStudentUid(uid);
+		p.setLessonId(lessonId);
+		p.setCourseId("c-1");
+		p.setCompletedAt(completed ? com.google.cloud.Timestamp.now() : null);
+		return p;
 	}
 
 	@Test

@@ -7,6 +7,7 @@ import com.gglearn.backend.entity.Attempt;
 import com.gglearn.backend.entity.Course;
 import com.gglearn.backend.entity.Enrollment;
 import com.gglearn.backend.entity.Lesson;
+import com.gglearn.backend.entity.LessonProgress;
 import com.gglearn.backend.entity.Question;
 import com.gglearn.backend.entity.Quiz;
 import com.gglearn.backend.entity.Role;
@@ -15,6 +16,7 @@ import com.gglearn.backend.exception.ApiException;
 import com.gglearn.backend.repository.AttemptRepository;
 import com.gglearn.backend.repository.EnrollmentRepository;
 import com.gglearn.backend.repository.LessonRepository;
+import com.gglearn.backend.repository.ProgressRepository;
 import com.gglearn.backend.repository.QuestionRepository;
 import com.gglearn.backend.repository.QuizRepository;
 import com.gglearn.backend.service.MasteryCalculator.QuizInfo;
@@ -45,9 +47,12 @@ public class MasteryService {
 	private final LessonRepository lessons;
 	private final CourseAccess access;
 	private final UserService userService;
+	private final ProgressRepository progress;
 
 	public MasteryService(AttemptRepository attempts, EnrollmentRepository enrollments, QuizRepository quizzes,
-			QuestionRepository questions, LessonRepository lessons, CourseAccess access, UserService userService) {
+			QuestionRepository questions, LessonRepository lessons, CourseAccess access, UserService userService,
+			ProgressRepository progress) {
+		this.progress = progress;
 		this.attempts = attempts;
 		this.enrollments = enrollments;
 		this.quizzes = quizzes;
@@ -96,16 +101,31 @@ public class MasteryService {
 			infos.add(new QuizInfo(quiz.getId(), quiz.getTopic(), questions.findWhere("quizId", quiz.getId()).size()));
 			courseAttempts.addAll(attempts.findWhere("quizId", quiz.getId()));
 		});
-		Map<String, List<Score>> byStudent = courseAttempts.stream()
-				.collect(Collectors.groupingBy(Attempt::getStudentUid,
-						Collectors.mapping(MasteryService::score, Collectors.toList())));
+		Map<String, List<Attempt>> byStudent = courseAttempts.stream()
+				.filter((a) -> a.getStudentUid() != null)
+				.collect(Collectors.groupingBy(Attempt::getStudentUid));
+
+		// Only lessons that still exist count, in both the done and the total numbers.
+		Set<String> lessonIds = lessons.findWhere("courseId", courseId).stream().map(Lesson::getId).collect(Collectors.toSet());
+		Map<String, Long> doneByStudent = progress.findWhere("courseId", courseId).stream()
+				.filter((p) -> p.getCompletedAt() != null && lessonIds.contains(p.getLessonId()))
+				.collect(Collectors.groupingBy(LessonProgress::getStudentUid, Collectors.counting()));
 
 		return enrollments.findWhere("courseId", courseId).stream()
-				.map((e) -> new StudentMastery(e.getStudentUid(), e.getStudentName(),
-						MasteryCalculator.compute(infos, byStudent.getOrDefault(e.getStudentUid(), List.of()))))
+				.map((e) -> row(e, infos, byStudent.getOrDefault(e.getStudentUid(), List.of()),
+						doneByStudent.getOrDefault(e.getStudentUid(), 0L).intValue(), lessonIds.size()))
 				.sorted(Comparator.comparing((StudentMastery s) -> s.studentName() == null ? "" : s.studentName(),
 						String.CASE_INSENSITIVE_ORDER))
 				.toList();
+	}
+
+	private static StudentMastery row(Enrollment e, List<QuizInfo> infos, List<Attempt> mine, int done, int total) {
+		List<TopicMastery> topics = MasteryCalculator.compute(infos, mine.stream().map(MasteryService::score).toList());
+		List<Attempt> teacherMade = mine.stream().filter((a) -> a.getCourseId() != null).toList();
+		List<Attempt> systemMade = mine.stream().filter((a) -> a.getCourseId() == null).toList();
+		List<String> needsHelp = topics.stream().filter((t) -> "learning".equals(t.level())).map(TopicMastery::topic).toList();
+		return new StudentMastery(e.getStudentUid(), e.getStudentName(), topics, done, total,
+				Accuracy.percent(teacherMade), Accuracy.percent(systemMade), needsHelp);
 	}
 
 	/** Each quiz's topic is its lesson's, or the course's when the lesson has none. */
