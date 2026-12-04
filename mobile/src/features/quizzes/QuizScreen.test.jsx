@@ -68,6 +68,26 @@ describe('QuizScreen by role', () => {
     expect(myAttempts).not.toHaveBeenCalled();
   });
 
+  it('lets a student take a GG Learn quiz without loading a course', async () => {
+    router.canGoBack.mockReturnValue(false);
+    getQuiz.mockResolvedValue({ id: 'system-life', courseId: null, lessonId: null, system: true, topic: 'life',
+      title: 'Life Science check', passingScore: 1, totalPoints: 1 });
+    await render(<QuizScreen id="system-life" />);
+    expect(await screen.findByRole('button', { name: 'Submit answers' })).toBeTruthy();
+    expect(getCourse).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(router.replace).toHaveBeenCalledWith('/courses');
+  });
+
+  it('shows an admin the GG Learn quiz preview, not the editor', async () => {
+    useAuth.mockReturnValue({ profile: { uid: 'a1', role: 'admin' } });
+    getQuiz.mockResolvedValue({ id: 'system-life', courseId: null, lessonId: null, system: true, topic: 'life',
+      title: 'Life Science check', passingScore: 1, totalPoints: 1 });
+    await render(<QuizScreen id="system-life" />);
+    expect(await screen.findByText('GG Learn quizzes can’t be changed.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add question' })).toBeNull();
+  });
+
   it('never shows the old coming-soon note', async () => {
     await render(<QuizScreen id="q1" />);
     await screen.findByText('Rain quiz');
