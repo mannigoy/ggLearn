@@ -9,6 +9,7 @@ import { validateUser } from '../../lib/validate.js';
 import { mapAuthError } from '../../services/authService.js';
 import Button from '../../components/Button';
 import Chip from '../../components/Chip';
+import GradePicker from '../../components/GradePicker';
 import Mascot from '../../components/Mascot';
 import Screen from '../../components/Screen';
 import TextInputField from '../../components/TextInputField';
@@ -17,12 +18,12 @@ import { fonts } from '../../theme/fonts';
 import { authStyles } from './LoginScreen';
 
 const SIGN_UP_ROLES = [ROLES.STUDENT, ROLES.TEACHER];
-const FIELD_KEYS = ['name', 'email', 'password', 'role'];
+const FIELD_KEYS = ['name', 'email', 'password', 'role', 'gradeLevel'];
 
 export default function SignupScreen() {
   const { signUp } = useAuth();
   const router = useRouter();
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: '', gradeLevel: '' });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const set = (key) => (value) => setForm((prev) => ({ ...prev, [key]: value }));
@@ -31,6 +32,11 @@ export default function SignupScreen() {
     if (busy) return;
     const input = { name: form.name.trim(), email: form.email.trim(), password: form.password, role: form.role };
     const found = validateUser(input, { isNew: true });
+    // Students pick a grade so they appear on the grade leaderboard.
+    if (form.role === ROLES.STUDENT) {
+      if (form.gradeLevel) input.gradeLevel = form.gradeLevel;
+      else found.gradeLevel = 'Pick a grade.';
+    }
     setErrors(found);
     if (Object.keys(found).length) return;
     setBusy(true);
@@ -77,6 +83,9 @@ export default function SignupScreen() {
         <Text style={styles.hint}>An admin checks teacher accounts before you get teacher tools.</Text>
       ) : null}
       {errors.role ? <Text accessibilityRole="alert" style={authStyles.formError}>{errors.role}</Text> : null}
+      {form.role === ROLES.STUDENT ? (
+        <GradePicker label="My grade" value={form.gradeLevel} onChange={set('gradeLevel')} error={errors.gradeLevel} />
+      ) : null}
       {errors.form ? <Text accessibilityRole="alert" style={authStyles.formError}>{errors.form}</Text> : null}
       <Button label="Sign up" busy={busy} onPress={submit} />
       <View style={authStyles.switch}>
