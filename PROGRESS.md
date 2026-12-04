@@ -14,6 +14,12 @@ _Last updated: 4 December 2026_
 | Mobile app (`mobile/`, branch `mobile-app`) | Student side done: log in, courses, lessons, badges. Teachers can open their courses and build quizzes. |
 | Quiz taking and scoring | Done. Students take quizzes in the mobile app; the API marks every attempt, so answers never reach the phone. |
 | Topic mastery | Done. Life, Earth and Physical Science mastery for each student, on the mobile Me tab and, for teachers, on the course Students list (web and mobile). |
+| Lesson progress | Done. Experiment ticks are saved in the database. Students tap **Mark as done** once every quiz in the lesson is passed. |
+| GG Learn quizzes | Done. One system-made quiz per topic (5 questions each), seeded when the API starts, shown on every course of that topic. Nobody can edit them. |
+| Student grade | Done. Mobile sign-up asks students for their grade; they can change it on the Me tab. Web sign-up doesn't ask yet. |
+| Teacher dashboard | Done. Course Students list (web and mobile): lessons done, quiz accuracy (teacher-made and GG Learn), topic levels and topics needing help. |
+| Leaderboard | Done. Mobile **Leaderboard** tab: rank by grade or by topic, on lessons done then quiz accuracy. Names show as first name + last initial. |
+| Admin analytics | Done. Web **Analytics** page for admins: platform totals, topics by popularity, most popular courses. |
 
 ## 1. Local dev setup
 
@@ -98,12 +104,10 @@ To do, in order:
 
 | Item | Notes |
 | --- | --- |
-| `user_stats` | Not started. |
-| Leaderboard | Not started. |
-| Analytics | Not started. |
+| Web sign-up grade | Web sign-up doesn't ask for a grade (it writes to Firestore directly, and the rules only allow name, email and role). Students set it on the mobile Me tab. |
 | Automatic badge awards | Not started. Teachers award badges by hand. |
 | Rest of mobile Phase 2 | Creating and editing courses and lessons, experiments, adding students and badges on mobile. Still done on the website. |
-| Mobile Phase 3 | Offline saved lessons. Not started. |
+| Mobile Phase 3 | Offline saved lessons. Not started. Ticks now save to the server instead of the phone. |
 | Merge `mobile-app` into `main` | Not done. |
 | `npm run lint` | Fails on the stray `.taste-skill/` build folders. Add `.taste-skill` to `globalIgnores` in `eslint.config.js`, or delete those folders. `npx eslint src` passes. |
 
