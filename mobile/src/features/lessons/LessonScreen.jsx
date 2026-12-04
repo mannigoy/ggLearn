@@ -35,6 +35,7 @@ export default function LessonScreen({ id }) {
           bundle={data.bundle}
           staff={isStaff(profile, data.course)}
           onOpenQuiz={(quizId) => router.push('/quiz/' + quizId)}
+          onChanged={reload}
         />
       </>
     );

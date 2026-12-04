@@ -6,12 +6,13 @@ import { fonts } from '../../theme/fonts';
 import { tokens } from '../../theme/tokens';
 import ExperimentCard from './ExperimentCard';
 import { toParagraphs } from './paragraphs.js';
+import StaffQuizControls from './StaffQuizControls';
 
 export const quizSummary = ({ totalPoints, passingScore }) =>
   `${totalPoints} ${totalPoints === 1 ? 'question' : 'questions'} · pass with ${passingScore}`;
 
-// `staff` is accepted for the staff controls added later; the student view ignores it.
-export default function LessonView({ bundle, onOpenQuiz, footer }) {
+// Staff also get quiz controls; `onChanged` reloads the lesson after they change something.
+export default function LessonView({ bundle, staff, onOpenQuiz, onChanged, footer }) {
   const { lesson, courseTitle, experiments = [], quizzes = [] } = bundle;
   return (
     <>
@@ -42,6 +43,7 @@ export default function LessonView({ bundle, onOpenQuiz, footer }) {
           </Pressable>
         </Card>
       ))}
+      {staff ? <StaffQuizControls lessonId={lesson.id} quizzes={quizzes} onChanged={onChanged} /> : null}
       {footer}
     </>
   );
