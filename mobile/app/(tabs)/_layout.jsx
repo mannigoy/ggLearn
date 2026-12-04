@@ -11,7 +11,7 @@ function tabIcon(name) {
   }
   return TabIcon;
 }
-const ICONS = { book: tabIcon('book'), badge: tabIcon('badge'), user: tabIcon('user') };
+const ICONS = { book: tabIcon('book'), badge: tabIcon('badge'), user: tabIcon('user'), up: tabIcon('up') };
 
 export default function TabsLayout() {
   const { profile } = useAuth();
@@ -30,6 +30,7 @@ export default function TabsLayout() {
         name="badges"
         options={{ title: 'Badges', tabBarIcon: ICONS.badge, href: profile?.role === ROLES.STUDENT ? undefined : null }}
       />
+      <Tabs.Screen name="leaderboard" options={{ title: 'Leaderboard', tabBarIcon: ICONS.up }} />
       <Tabs.Screen name="me" options={{ title: 'Me', tabBarIcon: ICONS.user }} />
     </Tabs>
   );
