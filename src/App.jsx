@@ -5,6 +5,7 @@ import useNav from './hooks/useNav.js'
 import useStore from './hooks/useStore.js'
 import { useAsync } from './hooks/useAsync.js'
 import AdminPage from './pages/admin/AdminPage.jsx'
+import AnalyticsPage from './pages/analytics/AnalyticsPage.jsx'
 import CoursePage from './pages/courses/CoursePage.jsx'
 import CoursesPage from './pages/courses/CoursesPage.jsx'
 import BadgesPage from './pages/badges/BadgesPage.jsx'
@@ -17,7 +18,7 @@ import Site from './pages/public/Site.jsx'
 import { listUsers } from './services/adminUserApi.js'
 import { setUnauthorizedHandler } from './services/api.js'
 
-const SECTIONS = { home: 'Overview', courses: 'Courses', course: 'Courses', lesson: 'Courses', quiz: 'Courses', badges: 'Badges', admin: 'Users', password: 'Account' }
+const SECTIONS = { home: 'Overview', courses: 'Courses', course: 'Courses', lesson: 'Courses', quiz: 'Courses', badges: 'Badges', admin: 'Users', analytics: 'Analytics', password: 'Account' }
 
 export default function App() {
   const { user, authLoading, login, register, logout } = useStore()
@@ -45,7 +46,7 @@ export default function App() {
 
   if (user) {
     // Fall back to the overview if the current view isn't allowed for this role.
-    const page = (view.name === 'admin' && !isAdmin) || (view.name === 'badges' && user.role !== ROLES.STUDENT)
+    const page = ((view.name === 'admin' || view.name === 'analytics') && !isAdmin) || (view.name === 'badges' && user.role !== ROLES.STUDENT)
       ? 'home'
       : view.name
     return (
@@ -58,6 +59,7 @@ export default function App() {
         onLogout={handleLogout}
       >
         {page === 'admin' && <AdminPage user={user} onUsersChanged={users.reload} />}
+        {page === 'analytics' && <AnalyticsPage />}
         {page === 'password' && <ChangePassword />}
         {page === 'courses' && <CoursesPage user={user} go={go} />}
         {page === 'course' && <CoursePage user={user} id={view.id} tab={view.tab} go={go} />}
