@@ -7,6 +7,7 @@ import { ROLES, ROLE_LABELS } from '../../lib/constants.js';
 import { tokens } from '../../theme/tokens';
 import { fonts } from '../../theme/fonts';
 import ChangePasswordForm from './ChangePasswordForm';
+import MyMastery from './MyMastery';
 
 export default function MeScreen() {
   const { profile, signOut } = useAuth();
@@ -18,6 +19,7 @@ export default function MeScreen() {
         {profile?.email ? <Text style={styles.email}>{profile.email}</Text> : null}
         {profile?.role === ROLES.ADMIN ? <Text style={styles.note}>Manage users on the GG Learn website.</Text> : null}
       </Card>
+      {profile?.role === ROLES.STUDENT ? <MyMastery /> : null}
       <ChangePasswordForm />
       <Button label="Log out" variant="coral" onPress={() => signOut()} />
     </Screen>
