@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ApiError } from '../../lib/api.js';
 import { getCourse } from '../../services/courseApi.js';
@@ -8,7 +8,16 @@ import { completeLesson, myLessonProgress, saveTicks } from '../../services/prog
 import { listQuizzes } from '../../services/quizApi.js';
 import LessonScreen from './LessonScreen';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn() } }));
+const mockFocus = { cb: null };
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn() },
+  useFocusEffect: (cb) => {
+    require('react').useEffect(() => {
+      mockFocus.cb = cb;
+      return cb();
+    }, [cb]);
+  },
+}));
 jest.mock('../../context/AuthContext.jsx', () => ({ useAuth: jest.fn() }));
 jest.mock('../../services/courseApi.js', () => ({ getCourse: jest.fn() }));
 jest.mock('../../services/lessonApi.js', () => ({ getLesson: jest.fn() }));
@@ -73,6 +82,46 @@ describe('lesson progress', () => {
     await screen.findByText('Cup test');
     expect(markDone().props.accessibilityState.disabled).toBe(true);
     expect(screen.getByText('Pass the quiz first.')).toBeTruthy();
+  });
+
+  it('unlocks Mark as done when the student comes back after passing the quiz', async () => {
+    myLessonProgress.mockResolvedValueOnce({ ...fresh, quizzesLeft: ['q1'] });
+    await render(<LessonScreen id="l1" />);
+    await screen.findByText('Pass the quiz first.');
+    // The quiz screen was on top; coming back focuses the lesson again.
+    await act(async () => mockFocus.cb());
+    await waitFor(() => expect(markDone().props.accessibilityState.disabled).toBe(false));
+    expect(screen.queryByText('Pass the quiz first.')).toBeNull();
+  });
+
+  it('sends quick taps one at a time, newest last', async () => {
+    let finishFirst;
+    saveTicks.mockReturnValueOnce(new Promise((resolve) => { finishFirst = resolve; }));
+    await render(<LessonScreen id="l1" />);
+    await fireEvent.press(await screen.findByLabelText('Step 1: Fill'));
+    await fireEvent.press(screen.getByLabelText('Step 2: Wait'));
+    expect(saveTicks).toHaveBeenCalledTimes(1);
+    expect(saveTicks).toHaveBeenLastCalledWith('l1', 'e1', [0]);
+    await act(async () => finishFirst({}));
+    await waitFor(() => expect(saveTicks).toHaveBeenCalledTimes(2));
+    expect(saveTicks).toHaveBeenLastCalledWith('l1', 'e1', [0, 1]);
+    expect(checked('Step 2: Wait')).toBe(true);
+  });
+
+  it('after a failed save goes back to what the server last confirmed', async () => {
+    myLessonProgress.mockResolvedValue({ ...fresh, ticks: { e1: [2] } });
+    let failFirst;
+    saveTicks.mockReturnValueOnce(new Promise((resolve, reject) => { failFirst = reject; }));
+    await render(<LessonScreen id="l1" />);
+    await fireEvent.press(await screen.findByLabelText('Step 1: Fill'));
+    await fireEvent.press(screen.getByLabelText('Step 2: Wait'));
+    await act(async () => failFirst(new Error('Could not save.')));
+    expect(await screen.findByText('Could not save.')).toBeTruthy();
+    expect(checked('Step 1: Fill')).toBe(false);
+    expect(checked('Step 2: Wait')).toBe(false);
+    expect(checked('Step 3: Look')).toBe(true);
+    // The queued second tap is dropped rather than sent on top of a failure.
+    expect(saveTicks).toHaveBeenCalledTimes(1);
   });
 
   it('shows the server’s reason when marking fails', async () => {

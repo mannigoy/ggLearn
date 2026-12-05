@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { ROLES } from '../../lib/constants.js';
 import { isStaff } from '../../lib/roles.js';
 import { useAsync } from '../../lib/useAsync.js';
+import { useReloadOnFocus } from '../../lib/useReloadOnFocus.js';
 import { getCourse } from '../../services/courseApi.js';
 import { listExperiments } from '../../services/experimentApi.js';
 import { getLesson } from '../../services/lessonApi.js';
@@ -28,6 +29,8 @@ export default function LessonScreen({ id }) {
   const { profile } = useAuth();
   const student = profile?.role === ROLES.STUDENT;
   const { data, error, loading, reloading, reload } = useAsync(() => loadBundle(id, student), [id, student]);
+  // Coming back from a quiz must show the new state, so Mark as done unlocks once the quiz is passed.
+  useReloadOnFocus(reload);
 
   let body;
   if (loading) body = <Loading />;

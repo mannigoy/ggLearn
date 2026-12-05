@@ -7,7 +7,16 @@ import { getLesson } from '../../services/lessonApi.js';
 import { listQuizzes } from '../../services/quizApi.js';
 import LessonScreen from './LessonScreen';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn() } }));
+const mockFocus = { cb: null };
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn() },
+  useFocusEffect: (cb) => {
+    require('react').useEffect(() => {
+      mockFocus.cb = cb;
+      return cb();
+    }, [cb]);
+  },
+}));
 jest.mock('../../context/AuthContext.jsx', () => ({ useAuth: jest.fn() }));
 jest.mock('../../services/courseApi.js', () => ({ getCourse: jest.fn() }));
 jest.mock('../../services/lessonApi.js', () => ({ getLesson: jest.fn() }));
