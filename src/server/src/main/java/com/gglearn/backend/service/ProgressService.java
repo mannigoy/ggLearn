@@ -81,15 +81,11 @@ public class ProgressService {
 			steps.add(step.longValue());
 		}
 
-		String id = ProgressRepository.idFor(lessonId, caller.getUid());
-		LessonProgress existing = find(lessonId, caller.getUid());
-		Map<String, List<Long>> ticks = new HashMap<>(existing == null || existing.getTicks() == null ? Map.of() : existing.getTicks());
-		ticks.put(experiment.getId(), List.copyOf(steps));
-		if (existing == null) {
-			progress.createWithId(id, newRecord(lesson, caller.getUid(), ticks, null));
-		} else {
-			progress.update(id, Map.of("ticks", ticks));
-		}
+		// One merge write that creates the record if needed and touches only this experiment's ticks,
+		// so quick taps and saves for other experiments can't clash or undo each other.
+		Map<String, Object> fields = owner(lesson, caller.getUid());
+		fields.put("ticks", Map.of(experiment.getId(), List.copyOf(steps)));
+		progress.merge(ProgressRepository.idFor(lessonId, caller.getUid()), fields);
 		return respond(lesson, caller.getUid(), find(lessonId, caller.getUid()));
 	}
 
@@ -103,13 +99,9 @@ public class ProgressService {
 		if (!quizzesLeft(lesson, caller.getUid()).isEmpty()) {
 			throw ApiException.badRequest("Pass every quiz in this lesson first.");
 		}
-		String id = ProgressRepository.idFor(lessonId, caller.getUid());
-		Timestamp now = Timestamp.now();
-		if (existing == null) {
-			progress.createWithId(id, newRecord(lesson, caller.getUid(), Map.of(), now));
-		} else {
-			progress.update(id, Map.of("completedAt", now));
-		}
+		Map<String, Object> fields = owner(lesson, caller.getUid());
+		fields.put("completedAt", Timestamp.now());
+		progress.merge(ProgressRepository.idFor(lessonId, caller.getUid()), fields);
 		return respond(lesson, caller.getUid(), find(lessonId, caller.getUid()));
 	}
 
@@ -137,13 +129,12 @@ public class ProgressService {
 				completedAt != null ? List.of() : quizzesLeft(lesson, uid));
 	}
 
-	private static Map<String, Object> newRecord(Lesson lesson, String uid, Map<String, List<Long>> ticks, Timestamp completedAt) {
+	/** Who and what the record belongs to; written with every merge so a new record is complete. */
+	private static Map<String, Object> owner(Lesson lesson, String uid) {
 		Map<String, Object> fields = new HashMap<>();
 		fields.put("studentUid", uid);
 		fields.put("lessonId", lesson.getId());
 		fields.put("courseId", lesson.getCourseId());
-		fields.put("ticks", ticks);
-		fields.put("completedAt", completedAt);
 		return fields;
 	}
 

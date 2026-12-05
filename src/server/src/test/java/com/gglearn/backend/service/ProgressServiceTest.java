@@ -83,17 +83,16 @@ class ProgressServiceTest {
 		when(attempts.findWhere("studentUid", "s-1")).thenReturn(List.of());
 
 		when(progress.findById(DOC)).thenAnswer((call) -> Optional.ofNullable(stored));
-		org.mockito.Mockito.doAnswer((call) -> {
-			stored = fromFields(call.getArgument(1));
-			return null;
-		}).when(progress).createWithId(eq(DOC), anyMap());
+		// Merge writes create the record when missing and merge nested ticks key by key, like Firestore.
 		org.mockito.Mockito.doAnswer((call) -> {
 			Map<String, Object> fields = call.getArgument(1);
-			LessonProgress next = stored;
-			if (fields.containsKey("ticks")) next.setTicks(castTicks(fields.get("ticks")));
-			if (fields.containsKey("completedAt")) next.setCompletedAt((Timestamp) fields.get("completedAt"));
+			if (stored == null) stored = fromFields(Map.of());
+			if (fields.containsKey("studentUid")) stored.setStudentUid((String) fields.get("studentUid"));
+			if (fields.containsKey("courseId")) stored.setCourseId((String) fields.get("courseId"));
+			if (fields.containsKey("ticks")) stored.getTicks().putAll(castTicks(fields.get("ticks")));
+			if (fields.containsKey("completedAt")) stored.setCompletedAt((Timestamp) fields.get("completedAt"));
 			return null;
-		}).when(progress).update(eq(DOC), anyMap());
+		}).when(progress).merge(eq(DOC), anyMap());
 	}
 
 	private static Experiment experiment(String id, String lessonId, int steps) {
@@ -171,9 +170,13 @@ class ProgressServiceTest {
 		ProgressResponse response = service.saveTicks(STUDENT, "l-1", new TicksRequest("e-1", List.of(2, 0, 2)));
 
 		assertThat(response.ticks()).containsEntry("e-1", List.of(0, 2));
-		ArgumentCaptor<Map<String, Object>> created = ArgumentCaptor.forClass(Map.class);
-		verify(progress).createWithId(eq(DOC), created.capture());
-		assertThat(created.getValue()).containsEntry("studentUid", "s-1").containsEntry("courseId", "c-1");
+		ArgumentCaptor<Map<String, Object>> written = ArgumentCaptor.forClass(Map.class);
+		verify(progress).merge(eq(DOC), written.capture());
+		assertThat(written.getValue()).containsEntry("studentUid", "s-1").containsEntry("courseId", "c-1")
+				// Only this experiment's ticks are written, so a save for another experiment can't be undone.
+				.containsEntry("ticks", Map.of("e-1", List.of(0L, 2L)));
+		verify(progress, never()).createWithId(anyString(), anyMap());
+		verify(progress, never()).update(anyString(), anyMap());
 	}
 
 	@Test
@@ -197,7 +200,7 @@ class ProgressServiceTest {
 	@Test
 	void experimentFromAnotherLessonIs400() {
 		assertStatus(HttpStatus.BAD_REQUEST, () -> service.saveTicks(STUDENT, "l-1", new TicksRequest("e-other", List.of(0))));
-		verify(progress, never()).createWithId(anyString(), anyMap());
+		verify(progress, never()).merge(anyString(), anyMap());
 	}
 
 	@Test
@@ -209,7 +212,7 @@ class ProgressServiceTest {
 					assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
 					assertThat(e.getMessage()).isEqualTo("Pass every quiz in this lesson first.");
 				});
-		verify(progress, never()).createWithId(anyString(), anyMap());
+		verify(progress, never()).merge(anyString(), anyMap());
 	}
 
 	@Test
@@ -230,7 +233,7 @@ class ProgressServiceTest {
 		var second = service.complete(STUDENT, "l-1").completedAt();
 
 		assertThat(second).isEqualTo(first);
-		verify(progress, never()).update(eq(DOC), any());
+		verify(progress, org.mockito.Mockito.times(1)).merge(eq(DOC), any());
 	}
 
 	@Test
