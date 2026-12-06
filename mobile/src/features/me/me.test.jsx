@@ -4,6 +4,13 @@ import { changePassword } from '../../services/authService.js';
 import MeScreen from './MeScreen';
 
 jest.mock('../../context/AuthContext.jsx', () => ({ useAuth: jest.fn() }));
+// MyMastery has its own tests; here it only matters whether it is shown.
+jest.mock('./MyMastery', () => {
+  const { Text } = require('react-native');
+  return function MockMyMastery() {
+    return <Text>My science</Text>;
+  };
+});
 jest.mock('../../services/firebase.js', () => ({ auth: null, isFirebaseConfigured: false }));
 jest.mock('../../services/authService.js', () => {
   const actual = jest.requireActual('../../services/authService.js');
@@ -30,6 +37,17 @@ const fill = async (current, next, confirm = next) => {
 };
 
 describe('MeScreen', () => {
+  it('shows My science to a student', async () => {
+    await render(<MeScreen />);
+    expect(screen.getByText('My science')).toBeTruthy();
+  });
+
+  it('hides My science from a teacher', async () => {
+    setProfile('teacher');
+    await render(<MeScreen />);
+    expect(screen.queryByText('My science')).toBeNull();
+  });
+
   it('shows the name and the role label', async () => {
     await render(<MeScreen />);
     expect(screen.getByText('Ana Cruz')).toBeTruthy();

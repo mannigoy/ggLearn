@@ -6,6 +6,8 @@ import com.gglearn.backend.entity.Lesson;
 import com.gglearn.backend.entity.Quiz;
 import com.gglearn.backend.entity.User;
 import com.gglearn.backend.exception.ApiException;
+import com.gglearn.backend.repository.AttemptRepository;
+import com.gglearn.backend.repository.ProgressRepository;
 import com.gglearn.backend.repository.ExperimentRepository;
 import com.gglearn.backend.repository.LessonRepository;
 import com.gglearn.backend.repository.QuestionRepository;
@@ -28,9 +30,13 @@ public class LessonService {
 	private final QuestionRepository questions;
 	private final CourseAccess access;
 	private final UserService userService;
+	private final AttemptRepository attempts;
+	private final ProgressRepository progress;
 
 	public LessonService(LessonRepository lessons, ExperimentRepository experiments, QuizRepository quizzes,
-			QuestionRepository questions, CourseAccess access, UserService userService) {
+			QuestionRepository questions, CourseAccess access, UserService userService, AttemptRepository attempts, ProgressRepository progress) {
+		this.progress = progress;
+		this.attempts = attempts;
 		this.lessons = lessons;
 		this.experiments = experiments;
 		this.quizzes = quizzes;
@@ -93,6 +99,8 @@ public class LessonService {
 		for (Quiz quiz : quizzes.findWhere("lessonId", id)) questions.deleteWhere("quizId", quiz.getId());
 		quizzes.deleteWhere("lessonId", id);
 		experiments.deleteWhere("lessonId", id);
+		attempts.deleteWhere("lessonId", id);
+		progress.deleteWhere("lessonId", id);
 		lessons.deleteById(id);
 	}
 

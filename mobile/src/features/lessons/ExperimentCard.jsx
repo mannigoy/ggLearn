@@ -5,9 +5,10 @@ import { fonts } from '../../theme/fonts';
 import { tokens } from '../../theme/tokens';
 import { useTicks } from './useTicks.js';
 
-export default function ExperimentCard({ experiment }) {
+// `initialTicks` are the saved step indexes; `onSaveTicks(experimentId, steps)` saves changes (students only).
+export default function ExperimentCard({ experiment, initialTicks, onSaveTicks }) {
   const { id, title, materials = [], steps = [], safetyNotes } = experiment;
-  const { ticked, toggle } = useTicks(id, steps.length);
+  const { ticked, toggle, error } = useTicks(id, steps.length, initialTicks, onSaveTicks);
   return (
     <Card>
       <View style={styles.head}>
@@ -47,11 +48,13 @@ export default function ExperimentCard({ experiment }) {
           </Pressable>
         );
       })}
+      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
+  error: { fontFamily: fonts.bodyBold, fontSize: tokens.type.body, color: tokens.colors.coralDark, marginTop: tokens.space(2) },
   head: { flexDirection: 'row', alignItems: 'center', gap: tokens.space(3), marginBottom: tokens.space(2) },
   title: { flex: 1, fontFamily: fonts.heading, fontSize: tokens.type.h2, color: tokens.colors.text },
   sub: { fontFamily: fonts.heading, fontSize: tokens.type.body, color: tokens.colors.text, marginTop: tokens.space(3) },

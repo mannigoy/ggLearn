@@ -6,7 +6,9 @@ import com.gglearn.backend.dto.UpdateUserRequest;
 import com.gglearn.backend.entity.Role;
 import com.gglearn.backend.entity.User;
 import com.gglearn.backend.exception.ApiException;
+import com.gglearn.backend.repository.AttemptRepository;
 import com.gglearn.backend.repository.EnrollmentRepository;
+import com.gglearn.backend.repository.ProgressRepository;
 import com.gglearn.backend.repository.UserRepository;
 import com.google.cloud.firestore.FieldValue;
 import org.springframework.stereotype.Service;
@@ -22,9 +24,13 @@ public class UserAdminService {
 	private final AuthAccounts accounts;
 	private final EnrollmentRepository enrollments;
 	private final UserService userService;
+	private final AttemptRepository attempts;
+	private final ProgressRepository progress;
 
 	public UserAdminService(UserRepository users, AuthAccounts accounts, EnrollmentRepository enrollments,
-			UserService userService) {
+			UserService userService, AttemptRepository attempts, ProgressRepository progress) {
+		this.attempts = attempts;
+		this.progress = progress;
 		this.users = users;
 		this.accounts = accounts;
 		this.enrollments = enrollments;
@@ -84,13 +90,15 @@ public class UserAdminService {
 		return find(uid);
 	}
 
-	/** Removes the account, its profile and its enrollments. Courses the user owns are kept. */
+	/** Removes the account, its profile, enrollments, lesson progress and quiz attempts. Courses the user owns are kept. */
 	public void delete(AuthUser me, String uid) {
 		userService.requireRole(me, Role.ADMIN);
 		if (me.uid().equals(uid)) throw ApiException.forbidden("You can’t delete your own account.");
 
 		accounts.deleteAccount(uid);
 		enrollments.deleteWhere("studentUid", uid);
+		progress.deleteWhere("studentUid", uid);
+		attempts.deleteWhere("studentUid", uid);
 		users.deleteById(uid);
 	}
 

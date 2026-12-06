@@ -8,6 +8,7 @@ export default function AppShell({ user, view, go, pendingCount = 0, onLogout, c
     { name: 'courses', label: 'Courses', also: ['course', 'lesson', 'quiz'] },
     user.role === ROLES.STUDENT && { name: 'badges', label: 'Badges' },
     user.role === ROLES.ADMIN && { name: 'admin', label: 'Users', badge: pendingCount },
+    user.role === ROLES.ADMIN && { name: 'analytics', label: 'Analytics' },
     { name: 'password', label: 'Password' }
   ].filter(Boolean);
 

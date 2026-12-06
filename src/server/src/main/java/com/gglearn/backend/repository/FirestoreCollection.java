@@ -5,6 +5,7 @@ import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.FieldValue;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.QueryDocumentSnapshot;
+import com.google.cloud.firestore.SetOptions;
 import com.google.cloud.firestore.WriteBatch;
 
 import java.util.HashMap;
@@ -64,6 +65,16 @@ public abstract class FirestoreCollection<T> {
 		Map<String, Object> data = new HashMap<>(fields);
 		data.put("updatedAt", FieldValue.serverTimestamp());
 		await(collection.document(id).update(data));
+	}
+
+	/**
+	 * Creates the document if it's missing, otherwise merges into it. Nested maps merge key by key,
+	 * so two writes touching different keys at the same moment both survive.
+	 */
+	public void merge(String id, Map<String, Object> fields) {
+		Map<String, Object> data = new HashMap<>(fields);
+		data.put("updatedAt", FieldValue.serverTimestamp());
+		await(collection.document(id).set(data, SetOptions.merge()));
 	}
 
 	public void deleteById(String id) {

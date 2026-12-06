@@ -7,6 +7,8 @@ import * as question from './questionApi.js';
 import * as enrollment from './enrollmentApi.js';
 import * as badge from './badgeApi.js';
 import * as profile from './profileApi.js';
+import * as attempt from './attemptApi.js';
+import * as mastery from './masteryApi.js';
 import { listTeachers } from './teacherApi.js';
 
 jest.mock('../lib/api.js', () => ({ apiFetch: jest.fn() }));
@@ -67,7 +69,12 @@ describe.each([
 
   ['getMe', () => profile.getMe(), ['/me']],
   ['registerMe', () => profile.registerMe(body), ['/me', { method: 'POST', body }]],
-  ['renameMe', () => profile.renameMe(body), ['/me', { method: 'PATCH', body }]]
+  ['renameMe', () => profile.renameMe(body), ['/me', { method: 'PATCH', body }]],
+
+  ['submitAttempt', () => attempt.submitAttempt('z/1', { q1: 'Seeds' }), ['/quizzes/z%2F1/attempts', { method: 'POST', body: { answers: { q1: 'Seeds' } } }]],
+  ['myAttempts', () => attempt.myAttempts('z1'), ['/quizzes/z1/attempts/me']],
+  ['myMastery', () => mastery.myMastery(), ['/me/mastery']],
+  ['courseMastery', () => mastery.courseMastery('c 1'), ['/courses/c%201/mastery']]
 ])('%s', (_name, call, expected) => {
   it('calls apiFetch with the exact path and options', async () => {
     await expect(call()).resolves.toBe('ok');

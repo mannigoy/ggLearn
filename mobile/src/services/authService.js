@@ -28,11 +28,11 @@ export async function logout() {
 }
 
 /** Creates the Firebase user, then the server profile. Returns the profile from POST /api/me. */
-export async function createAccount({ name, email, password, role }) {
+export async function createAccount({ name, email, password, role, gradeLevel }) {
   requireFirebase();
   const { user } = await createUserWithEmailAndPassword(auth, email, password);
   try {
-    return await registerMe({ name, role });
+    return await registerMe(gradeLevel ? { name, role, gradeLevel } : { name, role });
   } catch (error) {
     // Don't leave a signed-in account with no profile behind.
     await user.delete().catch(() => signOut(auth));

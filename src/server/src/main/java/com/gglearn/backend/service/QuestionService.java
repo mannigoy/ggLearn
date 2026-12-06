@@ -5,6 +5,7 @@ import com.gglearn.backend.dto.QuestionRequest;
 import com.gglearn.backend.dto.QuestionResponse;
 import com.gglearn.backend.entity.Question;
 import com.gglearn.backend.entity.Quiz;
+import com.gglearn.backend.entity.Role;
 import com.gglearn.backend.entity.User;
 import com.gglearn.backend.exception.ApiException;
 import com.gglearn.backend.repository.QuestionRepository;
@@ -42,7 +43,10 @@ public class QuestionService {
 	public List<QuestionResponse> list(AuthUser me, String quizId) {
 		User caller = userService.getProfile(me);
 		Quiz quiz = requireQuiz(quizId);
-		boolean staff = access.isStaff(caller, access.requireMember(caller, quiz.getCourseId()));
+		// GG Learn quizzes are open to everyone signed in; only admins see their answers.
+		boolean staff = quiz.isSystemQuiz()
+				? caller.hasRole(Role.ADMIN)
+				: access.isStaff(caller, access.requireMember(caller, quiz.getCourseId()));
 		return questions.findWhere("quizId", quizId).stream()
 				.sorted(Comparator.comparing(Question::getOrder, Comparator.nullsLast(Comparator.<Long>naturalOrder()))
 						.thenComparing(Question::getCreatedAt, Comparator.nullsLast(Comparator.<Timestamp>naturalOrder())))
@@ -54,6 +58,7 @@ public class QuestionService {
 	public QuestionResponse create(AuthUser me, String quizId, QuestionRequest body) {
 		User caller = userService.getProfile(me);
 		Quiz quiz = requireQuiz(quizId);
+		QuizService.requireNotSystem(quiz);
 		access.requireStaff(caller, quiz.getCourseId());
 
 		Map<String, Object> fields = clean(body);
@@ -67,6 +72,7 @@ public class QuestionService {
 	public QuestionResponse update(AuthUser me, String id, QuestionRequest body) {
 		User caller = userService.getProfile(me);
 		Question question = requireQuestion(id);
+		requireNotSystem(question);
 		access.requireStaff(caller, question.getCourseId());
 
 		Map<String, Object> fields = clean(body);
@@ -78,6 +84,7 @@ public class QuestionService {
 	public void delete(AuthUser me, String id) {
 		User caller = userService.getProfile(me);
 		Question question = requireQuestion(id);
+		requireNotSystem(question);
 		access.requireStaff(caller, question.getCourseId());
 
 		questions.deleteById(id);
@@ -101,6 +108,11 @@ public class QuestionService {
 		fields.put("choices", choices);
 		fields.put("correctAnswer", answer);
 		return fields;
+	}
+
+	private void requireNotSystem(Question question) {
+		if (question.getQuizId() == null) return;
+		quizzes.findById(question.getQuizId()).ifPresent(QuizService::requireNotSystem);
 	}
 
 	private Quiz requireQuiz(String id) {

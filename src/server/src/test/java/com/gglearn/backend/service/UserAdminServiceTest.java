@@ -36,7 +36,10 @@ class UserAdminServiceTest {
 	private final AuthAccounts accounts = mock(AuthAccounts.class);
 	private final EnrollmentRepository enrollments = mock(EnrollmentRepository.class);
 	private final CourseRepository courses = mock(CourseRepository.class);
-	private final UserAdminService service = new UserAdminService(users, accounts, enrollments, new UserService(users));
+	private final com.gglearn.backend.repository.AttemptRepository attempts = mock(com.gglearn.backend.repository.AttemptRepository.class);
+	private final com.gglearn.backend.repository.ProgressRepository progress = mock(com.gglearn.backend.repository.ProgressRepository.class);
+	private final UserAdminService service = new UserAdminService(users, accounts, enrollments, new UserService(users),
+			attempts, progress);
 
 	private static final AuthUser ADMIN = new AuthUser("a-1", "a1@example.com");
 	private static final AuthUser TEACHER = new AuthUser("t-1", "t1@example.com");
@@ -190,6 +193,9 @@ class UserAdminServiceTest {
 
 		verify(accounts).deleteAccount("s-2");
 		verify(enrollments).deleteWhere("studentUid", "s-2");
+		// A deleted child's learning records go too, so analytics stop counting them.
+		verify(progress).deleteWhere("studentUid", "s-2");
+		verify(attempts).deleteWhere("studentUid", "s-2");
 		verify(users).deleteById("s-2");
 		verifyNoInteractions(courses);
 	}

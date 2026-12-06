@@ -4,7 +4,7 @@ import com.gglearn.backend.entity.Quiz;
 
 import java.time.Instant;
 
-/** `totalPoints` is the number of questions in the quiz. */
+/** `totalPoints` is the number of questions in the quiz. `system` marks GG Learn quizzes, which carry their `topic`. */
 public record QuizResponse(
 		String id,
 		String courseId,
@@ -12,6 +12,8 @@ public record QuizResponse(
 		String title,
 		Long passingScore,
 		int totalPoints,
+		boolean system,
+		String topic,
 		Instant createdAt,
 		Instant updatedAt) {
 
@@ -23,6 +25,8 @@ public record QuizResponse(
 				quiz.getTitle(),
 				quiz.getPassingScore(),
 				totalPoints,
+				quiz.isSystemQuiz(),
+				quiz.getTopic(),
 				UserResponse.toInstant(quiz.getCreatedAt()),
 				UserResponse.toInstant(quiz.getUpdatedAt()));
 	}

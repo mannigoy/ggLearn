@@ -116,11 +116,38 @@ describe('SignupScreen', () => {
     });
   });
 
+  it('asks a student for their grade before signing up', async () => {
+    await render(<SignupScreen />);
+    await fill();
+    await fireEvent.press(screen.getByLabelText('Student'));
+    await fireEvent.press(screen.getByLabelText('Sign up'));
+    expect(screen.getByText('Pick a grade.')).toBeTruthy();
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it('signs up a student with their grade', async () => {
+    await render(<SignupScreen />);
+    await fill();
+    await fireEvent.press(screen.getByLabelText('Student'));
+    await fireEvent.press(screen.getByLabelText('Grade 3'));
+    await fireEvent.press(screen.getByLabelText('Sign up'));
+    expect(auth.signUp).toHaveBeenCalledWith({
+      name: 'Ana', email: 'ana@example.com', password: 'secret1', role: 'student', gradeLevel: '3',
+    });
+  });
+
+  it('does not ask a teacher for a grade', async () => {
+    await render(<SignupScreen />);
+    await fireEvent.press(screen.getByLabelText('Teacher'));
+    expect(screen.queryByLabelText('Grade 3')).toBeNull();
+  });
+
   it('shows the mapped error when signUp rejects', async () => {
     auth.signUp.mockRejectedValue(Object.assign(new Error('taken'), { code: 'auth/email-already-in-use' }));
     await render(<SignupScreen />);
     await fill();
     await fireEvent.press(screen.getByLabelText('Student'));
+    await fireEvent.press(screen.getByLabelText('Kindergarten'));
     await fireEvent.press(screen.getByLabelText('Sign up'));
     expect(screen.getByText('That email already has an account. Try logging in.')).toBeTruthy();
   });

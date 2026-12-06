@@ -67,6 +67,13 @@ describe('createAccount', () => {
     expect(user.delete).not.toHaveBeenCalled();
   });
 
+  it('sends a student’s grade with the profile', async () => {
+    createUserWithEmailAndPassword.mockResolvedValue({ user: { delete: jest.fn() } });
+    registerMe.mockResolvedValue({ uid: 'u1' });
+    await createAccount({ ...input, gradeLevel: '4' });
+    expect(registerMe).toHaveBeenCalledWith({ name: 'Ana', role: 'student', gradeLevel: '4' });
+  });
+
   it('deletes the Firebase user and rethrows when registerMe fails', async () => {
     const user = { delete: jest.fn().mockResolvedValue() };
     const failure = new Error('boom');

@@ -7,6 +7,7 @@ import Confirm from '../../components/Confirm';
 import { Empty, ErrorState, Loading } from '../../components/States';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useRefreshOn } from './useRefreshOn.js';
+import SystemQuizCard from './SystemQuizCard';
 import { useAsync } from '../../lib/useAsync.js';
 import { enroll, myEnrollments, unenroll } from '../../services/enrollmentApi.js';
 import { listLessons } from '../../services/lessonApi.js';
@@ -72,6 +73,7 @@ export default function StudentCourseBody({ course, refreshKey = 0 }) {
       {data.enrolled ? (
         <>
           <LessonList lessons={data.lessons} />
+          <SystemQuizCard topic={course.topic} />
           <View style={styles.action}>
             <Confirm
               label="Leave course"

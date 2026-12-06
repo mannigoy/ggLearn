@@ -12,5 +12,7 @@ public record RegisterRequest(
 
 		@NotBlank
 		@Pattern(regexp = "student|teacher", message = "Pick student or teacher.")
-		String role) {
+		String role,
+		/** Optional; students only. K or 1 to 6. */
+		String gradeLevel) {
 }

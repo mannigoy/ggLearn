@@ -11,6 +11,7 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), re
 jest.mock('../../context/AuthContext.jsx', () => ({ useAuth: jest.fn() }));
 jest.mock('../../services/courseApi.js', () => ({ getCourse: jest.fn() }));
 jest.mock('../../services/lessonApi.js', () => ({ listLessons: jest.fn() }));
+jest.mock('../../services/quizApi.js', () => ({ listSystemQuizzes: jest.fn(() => Promise.resolve([])) }));
 jest.mock('../../services/enrollmentApi.js', () => ({
   myEnrollments: jest.fn(),
   enroll: jest.fn(),

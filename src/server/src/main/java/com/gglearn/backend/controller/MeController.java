@@ -4,8 +4,10 @@ import com.gglearn.backend.config.FirebaseAuthFilter;
 import com.gglearn.backend.dto.AuthUser;
 import com.gglearn.backend.dto.BadgeResponse;
 import com.gglearn.backend.dto.EnrollmentResponse;
+import com.gglearn.backend.dto.TopicMastery;
 import com.gglearn.backend.service.BadgeService;
 import com.gglearn.backend.service.EnrollmentService;
+import com.gglearn.backend.service.MasteryService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,8 +22,10 @@ public class MeController {
 
 	private final EnrollmentService enrollmentService;
 	private final BadgeService badgeService;
+	private final MasteryService masteryService;
 
-	public MeController(EnrollmentService enrollmentService, BadgeService badgeService) {
+	public MeController(EnrollmentService enrollmentService, BadgeService badgeService, MasteryService masteryService) {
+		this.masteryService = masteryService;
 		this.enrollmentService = enrollmentService;
 		this.badgeService = badgeService;
 	}
@@ -34,5 +38,11 @@ public class MeController {
 	@GetMapping("/badges")
 	public List<BadgeResponse> badges(@RequestAttribute(FirebaseAuthFilter.ATTRIBUTE) AuthUser me) {
 		return badgeService.mine(me).stream().map(BadgeResponse::from).toList();
+	}
+
+	/** Life, Earth and Physical Science, in that order. */
+	@GetMapping("/mastery")
+	public List<TopicMastery> mastery(@RequestAttribute(FirebaseAuthFilter.ATTRIBUTE) AuthUser me) {
+		return masteryService.mine(me);
 	}
 }

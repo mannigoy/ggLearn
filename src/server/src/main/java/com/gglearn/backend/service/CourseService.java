@@ -6,6 +6,8 @@ import com.gglearn.backend.entity.Course;
 import com.gglearn.backend.entity.Role;
 import com.gglearn.backend.entity.User;
 import com.gglearn.backend.exception.ApiException;
+import com.gglearn.backend.repository.AttemptRepository;
+import com.gglearn.backend.repository.ProgressRepository;
 import com.gglearn.backend.repository.CourseRepository;
 import com.gglearn.backend.repository.EnrollmentRepository;
 import com.gglearn.backend.repository.ExperimentRepository;
@@ -34,10 +36,15 @@ public class CourseService {
 	private final QuizRepository quizzes;
 	private final QuestionRepository questions;
 	private final EnrollmentRepository enrollments;
+	private final AttemptRepository attempts;
+	private final ProgressRepository progress;
 
 	public CourseService(CourseRepository courses, CourseAccess access, UserService userService, UserRepository users,
 			LessonRepository lessons, ExperimentRepository experiments, QuizRepository quizzes,
-			QuestionRepository questions, EnrollmentRepository enrollments) {
+			QuestionRepository questions, EnrollmentRepository enrollments, AttemptRepository attempts,
+			ProgressRepository progress) {
+		this.progress = progress;
+		this.attempts = attempts;
 		this.courses = courses;
 		this.access = access;
 		this.userService = userService;
@@ -105,6 +112,8 @@ public class CourseService {
 		experiments.deleteWhere("courseId", id);
 		lessons.deleteWhere("courseId", id);
 		enrollments.deleteWhere("courseId", id);
+		attempts.deleteWhere("courseId", id);
+		progress.deleteWhere("courseId", id);
 		courses.deleteById(id);
 	}
 

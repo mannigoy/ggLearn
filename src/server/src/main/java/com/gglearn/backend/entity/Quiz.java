@@ -2,6 +2,7 @@ package com.gglearn.backend.entity;
 
 import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.annotation.DocumentId;
+import com.google.cloud.firestore.annotation.Exclude;
 
 /** Firestore quizzes/{id}. */
 public class Quiz {
@@ -12,6 +13,10 @@ public class Quiz {
 	private String lessonId;
 	private String title;
 	private Long passingScore;
+	/** True for GG Learn (system-made) quizzes, which belong to no course or lesson. */
+	private Boolean system;
+	/** Set on system quizzes only; course quizzes take their topic from the lesson. */
+	private String topic;
 	private Timestamp createdAt;
 	private Timestamp updatedAt;
 
@@ -33,6 +38,13 @@ public class Quiz {
 
 	public Long getPassingScore() { return passingScore; }
 	public void setPassingScore(Long passingScore) { this.passingScore = passingScore; }
+	public Boolean getSystem() { return system; }
+	public void setSystem(Boolean system) { this.system = system; }
+	public String getTopic() { return topic; }
+	public void setTopic(String topic) { this.topic = topic; }
+	/** A GG Learn quiz rather than a teacher's. */
+	@Exclude
+	public boolean isSystemQuiz() { return Boolean.TRUE.equals(system); }
 
 	public Timestamp getCreatedAt() { return createdAt; }
 	public void setCreatedAt(Timestamp createdAt) { this.createdAt = createdAt; }

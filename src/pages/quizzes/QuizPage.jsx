@@ -125,7 +125,7 @@ export default function QuizPage({ user, id, go }) {
             <button type="button" className="btn" onClick={() => setEditing('new')}>Add question</button>
           )}
         </div>
-        {!isStaff && <p role="note">Taking quizzes is coming soon.</p>}
+        {!isStaff && <p role="note">Take this quiz in the GG Learn app.</p>}
         {actionError && <p className="alert" role="alert">{actionError}</p>}
         {questions.data && questions.error && <ErrorState message={questions.error} onRetry={questions.reload} />}
         {body}
