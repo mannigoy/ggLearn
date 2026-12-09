@@ -10,6 +10,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.gglearn.mobile",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -29,9 +30,21 @@
         {
           "backgroundColor": "#FFFAF3"
         }
-      ]
+      ],
+      "expo-build-properties"
     ],
     "scheme": "gglearn",
-    "backgroundColor": "#FFFAF3"
+    "backgroundColor": "#FFFAF3",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "6dd5c06f-e01a-431f-86ce-dc2cd77bb87c"
+      }
+    },
+    "owner": "mannigoy"
   }
 }

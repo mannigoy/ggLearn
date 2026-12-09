@@ -8,11 +8,13 @@ import { getCourse } from '../../services/courseApi.js';
 import { enroll, myEnrollments, unenroll } from '../../services/enrollmentApi.js';
 import BadgesTab from './BadgesTab.jsx';
 import LessonsTab from './LessonsTab.jsx';
+import QuizzesTab from './QuizzesTab.jsx';
 import StudentsTab from './StudentsTab.jsx';
 
 const gradeName = (g) => (g === 'K' ? 'Kindergarten' : `Grade ${g}`);
 const TABS = [
   { id: 'lessons', label: 'Lessons' },
+  { id: 'quizzes', label: 'Quizzes' },
   { id: 'students', label: 'Students' },
   { id: 'badges', label: 'Badges' }
 ];
@@ -84,6 +86,7 @@ export default function CoursePage({ user, id, tab, go }) {
       {isStaff && <Tabs tabs={TABS} active={active} onChange={(next) => go({ name: 'course', id, tab: next })} />}
       {isStudent && !enrolled && <p className="muted">Enroll to see the lessons.</p>}
       {active === 'lessons' && !(isStudent && !enrolled) && <LessonsTab courseId={id} isStaff={isStaff} go={go} />}
+      {isStaff && active === 'quizzes' && <QuizzesTab courseId={id} go={go} />}
       {isStaff && active === 'students' && <StudentsTab courseId={id} />}
       {isStaff && active === 'badges' && <BadgesTab courseId={id} />}
     </>
